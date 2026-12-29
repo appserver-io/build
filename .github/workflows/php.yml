@@ -35,8 +35,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: PHP extensions
         run: |
-          apt-get update && apt-get install -y --no-install-recommends git unzip ${{ inputs.packages }}
-          docker-php-ext-install -j4 sockets pcntl ${{ inputs.extensions }}
+          apt-get update && apt-get install -y --no-install-recommends git unzip libonig-dev ${{ inputs.packages }}
+          docker-php-ext-install -j4 mbstring sockets pcntl ${{ inputs.extensions }}
           curl -sSfLo /usr/local/bin/composer https://getcomposer.org/download/latest-stable/composer.phar
           git clone --depth 1 --branch $FHREADS https://github.com/appserver-io-php/fhreads.git /tmp/fhreads
           cd /tmp/fhreads && phpize && ./configure && make -j4 && make install && docker-php-ext-enable fhreads
