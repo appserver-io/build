@@ -1,0 +1,49 @@
+# Tests a package of appserver.io. The packages call it with this file .github/workflows/tests.yml:
+#
+#   name: tests
+#   on:
+#     push: { branches: [master] }
+#     pull_request:
+#     workflow_dispatch:
+#   jobs:
+#     php:
+#       uses: appserver-io/build/.github/workflows/php.yml@master
+name: PHP package
+
+on:
+  workflow_call:
+    inputs:
+      extensions:
+        description: additional extensions, as docker-php-ext-install knows them
+        type: string
+        default: ""
+      packages:
+        description: Debian packages that these extensions need
+        type: string
+        default: ""
+
+jobs:
+  test:
+    name: PHP 8.6
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: php:8.6-zts
+    env:
+      FHREADS: 1.0.1
+      COMPOSER_ALLOW_SUPERUSER: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: PHP extensions
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends git unzip ${{ inputs.packages }}
+          docker-php-ext-install -j4 sockets pcntl ${{ inputs.extensions }}
+          curl -sSfLo /usr/local/bin/composer https://getcomposer.org/download/latest-stable/composer.phar
+          git clone --depth 1 --branch $FHREADS https://github.com/appserver-io-php/fhreads.git /tmp/fhreads
+          cd /tmp/fhreads && phpize && ./configure && make -j4 && make install && docker-php-ext-enable fhreads
+      - name: syntax
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -r -n 20 -P 4 php -l > /dev/null
+      # some dependencies do not allow PHP 8.6 yet, though they work with it
+      - name: dependencies
+        run: php /usr/local/bin/composer install --no-interaction --no-progress --ignore-platform-req=php+
+      - name: unit tests
+        run: if [ -x vendor/bin/phpunit ]; then php vendor/bin/phpunit; else echo "There are no unit tests."; fi

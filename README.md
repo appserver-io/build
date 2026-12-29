@@ -1,5 +1,24 @@
 # appserver.io build
 
+## Tests with GitHub Actions
+
+All packages of appserver.io for PHP 8 share the workflow [php.yml](.github/workflows/php.yml). It installs PHP 8.6 (ZTS) with
+[fhreads](https://github.com/appserver-io-php/fhreads), checks the syntax and runs the unit tests. A package only needs the file
+`.github/workflows/tests.yml`:
+
+```yaml
+name: tests
+on:
+  push: { branches: [master] }
+  pull_request:
+  workflow_dispatch:
+jobs:
+  php:
+    uses: appserver-io/build/.github/workflows/php.yml@master
+```
+
+The packages for PHP 8 do not need the ANT targets below and this library itself anymore. They remain for the older versions.
+
 ## Introduction
 
 This library provides generic ANT build- and deployment targets useful to build libraries for appserver.io.
